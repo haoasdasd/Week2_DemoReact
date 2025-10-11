@@ -1,7 +1,10 @@
-import  { useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import InputField from "../forms/InputField";
-import  { registerAccount } from "../../services/authService";
+import { registerAccount } from "../../services/userService";
 import type { FormData } from "../../types/auth";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useNavigate } from "react-router-dom";
+import { useUserStore } from "../../store/useUserStore"; // ✅ thêm dòng này
 
 export default function RegisterForm() {
   const {
@@ -13,13 +16,38 @@ export default function RegisterForm() {
     setValue,
   } = useForm<FormData>();
 
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { setUser } = useUserStore(); // ✅ truy cập Zustand store
+
   const passwordValue = watch("password");
 
-  const onSubmit = async (data: FormData) => {
-    const res = await registerAccount(data);
-    alert(res.message);
-    reset();
-  };    
+  const mutation = useMutation({
+    mutationFn: (data: FormData) => registerAccount(data),
+    onSuccess: (res, data) => {
+      alert(res.message);
+
+      // ✅ Cập nhật store
+      setUser(data.email.split("@")[0], data.email);
+
+      // ✅ Chuyển sang trang /users
+      navigate("/users");
+
+      // ✅ Refetch danh sách user
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["users"] });
+      }, 300);
+
+      reset();
+    },
+    onError: (error: any) => {
+      alert("❌ Đăng ký thất bại: " + error.message);
+    },
+  });
+
+  const onSubmit = (data: FormData) => {
+    mutation.mutate(data);
+  };
 
   const fillDemo = () => {
     setValue("email", "demo@gmail.com");
@@ -41,7 +69,10 @@ export default function RegisterForm() {
         placeholder="example@email.com"
         register={register("email", {
           required: "Vui lòng nhập email",
-          pattern: { value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/, message: "Email không hợp lệ" },
+          pattern: {
+            value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+            message: "Email không hợp lệ",
+          },
         })}
         error={errors.email}
       />
@@ -74,10 +105,16 @@ export default function RegisterForm() {
       <div className="flex gap-2">
         <button
           type="submit"
-          className="bg-blue-600 text-white flex-1 py-2 rounded hover:bg-blue-700"
+          disabled={mutation.isPending}
+          className={`flex-1 py-2 rounded text-white ${
+            mutation.isPending
+              ? "bg-blue-400 cursor-not-allowed"
+              : "bg-blue-600 hover:bg-blue-700"
+          }`}
         >
-          Đăng ký
+          {mutation.isPending ? "⏳ Đang xử lý..." : "Đăng ký"}
         </button>
+
         <button
           type="button"
           onClick={fillDemo}
@@ -86,6 +123,12 @@ export default function RegisterForm() {
           Demo
         </button>
       </div>
+
+      {mutation.isError && (
+        <p className="text-red-500 text-sm mt-2">
+          Lỗi: {(mutation.error as any)?.message}
+        </p>
+      )}
     </form>
   );
 }

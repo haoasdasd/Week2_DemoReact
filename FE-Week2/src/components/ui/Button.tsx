@@ -1,28 +1,16 @@
 import React from "react";
 
 type ButtonProps = {
-  /** Nội dung nút */
   label: string;
-  /** Kiểu nút: submit, button, hoặc reset */
   type?: "button" | "submit" | "reset";
-  /** Kiểu hiển thị: primary, secondary, danger... */
   variant?: "primary" | "secondary" | "danger" | "success" | "outline";
-  /** Kích thước nút */
   size?: "sm" | "md" | "lg";
-  /** Hàm xử lý khi nhấn */
   onClick?: () => void;
-  /** Trạng thái loading */
   loading?: boolean;
-  /** Disabled */
   disabled?: boolean;
-  /** Thêm class tùy chỉnh */
   className?: string;
 };
 
-/**
- * Button UI component tái sử dụng
- * Hỗ trợ variant, size, loading, và trạng thái disabled.
- */
 const Button: React.FC<ButtonProps> = ({
   label,
   type = "button",

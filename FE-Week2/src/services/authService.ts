@@ -1,12 +1,28 @@
 import type { FormData } from "../types/auth";
+import type { User } from "../types/user";
+
+let fakeUsers: User[] = [
+  { id: 1, name: "John Doe", email: "john@example.com" },
+];
 
 export const registerAccount = async (data: FormData) => {
-  // Giả lập API delay
-  await new Promise((r) => setTimeout(r, 800));
+  await new Promise((r) => setTimeout(r, 1000)); 
+  const newUser: User = {
+    id: Date.now(),
+    name: data.email.split("@")[0],
+    email: data.email,
+  };
+  fakeUsers.push(newUser);
 
-  console.log("Gửi dữ liệu đăng ký:", data);
+  console.log("Fake user list:", fakeUsers);
+
   return {
     success: true,
     message: "Đăng ký tài khoản thành công!",
   };
+};
+
+export const getUsers = async (): Promise<User[]> => {
+  await new Promise((r) => setTimeout(r, 500));
+  return fakeUsers;
 };
